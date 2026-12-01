@@ -36,20 +36,13 @@ module Glob_constr = struct
   let map = Glob_ops.map_glob_constr
 end
 
-[%%if rocq <= (9, 2)]
-let merge_ustate = Evd.merge_universe_context
-[%%else]
-let merge_ustate = Evd.merge_ustate
-[%%endif]
-
 module Constr = struct
   type t = constr
 
   let of_glob_constr c =
     let* env = Tactics.env in
     let* sigma = Tactics.evar_map in
-    let constr, ustate = Pretyping.understand env sigma c in
-    let sigma = merge_ustate sigma ustate in
+    let sigma, constr = Pretyping.understand_tcc ~flags:Pretyping.all_and_fail_flags env sigma c in
     Proofview.Unsafe.tclEVARS sigma >>
     return constr
 end
