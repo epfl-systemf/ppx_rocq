@@ -7,6 +7,13 @@ open Tac2match
 
 let return = Proofview.tclUNIT
 
+(** {1 Substitutions} *)
+
+type substitution = Ltac_pretype.patvar_map
+
+let get x subst =
+  Id.Map.find (Id.of_string x) subst
+
 (** {1 General matching algorithms} *)
 
 let match_failure = (CErrors.UserError Pp.(str "No matching clauses for match."), Exninfo.null)
@@ -19,7 +26,6 @@ let match_failed () =
 type 'a case = pattern Proofview.tactic * 'a continuation
 and pattern = Tac2match.match_pattern
 and 'a continuation = Constr_matching.context -> substitution -> 'a Proofview.tactic
-and substitution = Ltac_pretype.patvar_map
 
 let match_pattern t pattern =
   let* env = Tactics.env in

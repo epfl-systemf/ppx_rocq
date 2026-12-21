@@ -55,8 +55,7 @@ Literal scrutinee:
            in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchPattern pattern))),
          ((fun _ ->
              fun __subst ->
-               let x = let open Names in Id.Map.find (Id.of_string "x") __subst in
-               x)))]
+               let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst in x)))]
 
 Expression scrutinee:
 
@@ -91,8 +90,8 @@ Expression scrutinee:
            in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchPattern pattern))),
          ((fun _ ->
              fun __subst ->
-               let x = let open Names in Id.Map.find (Id.of_string "x") __subst in
-               let y = let open Names in Id.Map.find (Id.of_string "y") __subst in
+               let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst in
+               let y = Ppx_rocq_runtime.Pattern_matching.get "y" __subst in
                (x, y))));
       (((let* pattern = Ppx_rocq_runtime.Terms.Pattern.wildcard
           in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchPattern pattern))),
@@ -130,7 +129,7 @@ Non-linear pattern variable:
            in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchPattern pattern))),
          ((fun _ ->
              fun __subst ->
-               let x = let open Names in Id.Map.find (Id.of_string "x") __subst
+               let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst
                  [@@ocaml.warning "-26"] in
                x)))]
 
@@ -167,7 +166,7 @@ Context patterns:
            in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchContext pattern))),
          ((fun ctx ->
              fun __subst ->
-               let x = let open Names in Id.Map.find (Id.of_string "x") __subst in
+               let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst in
                (ctx, x))));
       (((let* pattern = Ppx_rocq_runtime.Terms.Pattern.wildcard
           in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchContext pattern))),

@@ -138,8 +138,7 @@ One hypothesis:
               ((fun __hyps ->
                   let (h, _, _) = __hyps.(0) in
                   fun _ __subst ->
-                    let x =
-                      let open Names in Id.Map.find (Id.of_string "x") __subst
+                    let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst
                       [@@ocaml.warning "-26"] in
                     h)))])
 
@@ -250,8 +249,7 @@ Several hypotheses:
                   let (h1, _, _) = __hyps.(0) in
                   let (h2, _, _) = __hyps.(1) in
                   fun c __subst ->
-                    let y =
-                      let open Names in Id.Map.find (Id.of_string "y") __subst
+                    let y = Ppx_rocq_runtime.Pattern_matching.get "y" __subst
                       [@@ocaml.warning "-26"] in
                     (h1, h2, c))));
            (((let* hypotheses =
@@ -349,7 +347,6 @@ Reversed hypotheses:
               ((fun __hyps ->
                   let (h, _, _) = __hyps.(0) in
                   fun _ __subst ->
-                    let x =
-                      let open Names in Id.Map.find (Id.of_string "x") __subst
+                    let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst
                       [@@ocaml.warning "-26"] in
                     h)))])

@@ -245,7 +245,7 @@ module Term = struct
          let name_expr = Ast_builder.Default.estring ~loc name.txt in
          (* Silence "unused variable" warning for non-linear variables. *)
          let allow_unused = occurrences >= 2 in
-         name, allow_unused, [%expr Names.(Id.Map.find (Id.of_string [%e name_expr]) __subst)]
+         name, allow_unused, [%expr Ppx_rocq_runtime.Pattern_matching.get [%e name_expr] __subst]
        in
        let bindings = List.map to_binding pattern_variables in
        [%expr fun [%p context] __subst -> [%e Ppx_utils.with_let_bindings ~loc bindings rhs.txt]]

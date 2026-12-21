@@ -54,8 +54,7 @@ Literal scrutinee:
       [(((let* pattern = (pattern__000_ : _)
            in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchPattern pattern))),
          ((fun _ __subst ->
-             let x = let open Names in Id.Map.find (Id.of_string "x") __subst in
-             x)))]
+             let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst in x)))]
 
 Expression scrutinee:
 
@@ -89,8 +88,8 @@ Expression scrutinee:
       [(((let* pattern = (pattern__000_ : _)
            in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchPattern pattern))),
          ((fun _ __subst ->
-             let x = let open Names in Id.Map.find (Id.of_string "x") __subst in
-             let y = let open Names in Id.Map.find (Id.of_string "y") __subst in
+             let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst in
+             let y = Ppx_rocq_runtime.Pattern_matching.get "y" __subst in
              (x, y))));
       (((let* pattern = Ppx_rocq_runtime.Terms.Pattern.wildcard
           in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchPattern pattern))),
@@ -127,8 +126,8 @@ Non-linear pattern variable:
       [(((let* pattern = (pattern__000_ : _)
            in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchPattern pattern))),
          ((fun _ __subst ->
-             let x = let open Names in Id.Map.find (Id.of_string "x") __subst
-               [@@ocaml.warning "-26"] in
+             let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst[@@ocaml.warning
+                                                                      "-26"] in
              x)))]
 
 Context patterns:
@@ -163,7 +162,7 @@ Context patterns:
       [(((let* pattern = (pattern__000_ : _)
            in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchContext pattern))),
          ((fun ctx __subst ->
-             let x = let open Names in Id.Map.find (Id.of_string "x") __subst in
+             let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst in
              (ctx, x))));
       (((let* pattern = Ppx_rocq_runtime.Terms.Pattern.wildcard
           in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchContext pattern))),
