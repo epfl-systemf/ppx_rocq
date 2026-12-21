@@ -42,6 +42,7 @@ depends: [
   "rocq-core" {>= "9.0"}
   "ppxlib"
   "ppx_optcomp"
+  "ocamlfind" {with-test}
   "odoc" {with-doc}
 ]
 build: [

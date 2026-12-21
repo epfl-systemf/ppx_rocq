@@ -52,4 +52,5 @@ quotation for concrete syntax terms (`%expr`), and quotations for identifiers \
    (ocaml (>= 4.14))
    (rocq-core (>= 9.0))
    ppxlib
-   ppx_optcomp))
+   ppx_optcomp
+   (ocamlfind :with-test)))

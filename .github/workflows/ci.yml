@@ -20,3 +20,6 @@ jobs:
         with:
           opam_file: 'ppx_rocq.opam'
           coq_version: ${{ matrix.rocq_version }}
+          export: 'OPAMWITHTEST'
+        env:
+          OPAMWITHTEST: 'true'

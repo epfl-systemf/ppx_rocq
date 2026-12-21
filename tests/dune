@@ -1,0 +1,6 @@
+(cram
+ (applies_to :whole_subtree)
+ (setup_scripts helpers.sh)
+ (deps
+  (package ppx_rocq)
+  %{bin:ppx_rocq}))
