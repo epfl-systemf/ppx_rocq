@@ -76,9 +76,6 @@ Missing colon:
                     bp = 34;
                     ep = 46
                   }) " %constr{x} "
-    end
-  open
-    struct
       let open_constr__000_ =
         Ppx_rocq_runtime.Terms.Open_constr.of_glob_constr (preterm__000_ : _)
     end
@@ -103,9 +100,6 @@ Invalid character in the kind:
                     bp = 33;
                     ep = 47
                   }) " %co-nstr:{x} "
-    end
-  open
-    struct
       let open_constr__000_ =
         Ppx_rocq_runtime.Terms.Open_constr.of_glob_constr (preterm__000_ : _)
     end
@@ -130,9 +124,6 @@ Empty kind:
                     bp = 31;
                     ep = 38
                   }) " %:{x} "
-    end
-  open
-    struct
       let open_constr__000_ =
         Ppx_rocq_runtime.Terms.Open_constr.of_glob_constr (preterm__000_ : _)
     end
@@ -157,9 +148,6 @@ Lone percent sign:
                     bp = 33;
                     ep = 42
                   }) " 100 % 3 "
-    end
-  open
-    struct
       let open_constr__000_ =
         Ppx_rocq_runtime.Terms.Open_constr.of_glob_constr (preterm__000_ : _)
     end
@@ -184,9 +172,6 @@ No braces:
                     bp = 29;
                     ep = 41
                   }) " %constr: x "
-    end
-  open
-    struct
       let open_constr__000_ =
         Ppx_rocq_runtime.Terms.Open_constr.of_glob_constr (preterm__000_ : _)
     end

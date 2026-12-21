@@ -20,15 +20,9 @@ Literal scrutinee:
                     bp = 31;
                     ep = 42
                   }) " 1 + 1 "
-    end
-  open
-    struct
       let constr__000_ =
         Ppx_rocq_runtime.Tactics.memoize
           (Ppx_rocq_runtime.Terms.Constr.of_glob_constr (preterm__000_ : _))
-    end
-  open
-    struct
       let preterm__001_ =
         Ppx_rocq_runtime.Parsing.glob_pattern_of_string
           ~loc:(let open Loc in
@@ -41,9 +35,6 @@ Literal scrutinee:
                     bp = 54;
                     ep = 62
                   }) " ?x + _ "
-    end
-  open
-    struct
       let pattern__000_ =
         Ppx_rocq_runtime.Terms.Pattern.of_glob_constr (preterm__001_ : _)
     end
@@ -78,9 +69,6 @@ Expression scrutinee:
                     bp = 47;
                     ep = 56
                   }) " ?x + ?y "
-    end
-  open
-    struct
       let pattern__000_ =
         Ppx_rocq_runtime.Terms.Pattern.of_glob_constr (preterm__000_ : _)
     end
@@ -116,9 +104,6 @@ Non-linear pattern variable:
                     bp = 47;
                     ep = 56
                   }) " ?x + ?x "
-    end
-  open
-    struct
       let pattern__000_ =
         Ppx_rocq_runtime.Terms.Pattern.of_glob_constr (preterm__000_ : _)
     end
@@ -152,9 +137,6 @@ Context patterns:
                     bp = 52;
                     ep = 60
                   }) " ?x + _ "
-    end
-  open
-    struct
       let pattern__000_ =
         Ppx_rocq_runtime.Terms.Pattern.of_glob_constr (preterm__000_ : _)
     end

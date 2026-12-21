@@ -13,7 +13,7 @@ let hoisted_expressions_collector =
   let hoist_attribute = Ast_pattern.(attribute ~name:(string "hoist") ~payload:(alt_option (single_expr_payload (estring __)) (pstr nil))) in
   let expr_pattern = Ast_pattern.(pexp_attributes (hoist_attribute ^:: drop) __) in
   object
-    inherit [structure_item list] Ast_traverse.fold_map as super
+    inherit [(pattern * expression) list] Ast_traverse.fold_map as super
 
     method! expression expr acc =
       let loc = expr.pexp_loc in
@@ -22,9 +22,7 @@ let hoisted_expressions_collector =
          let expr, acc = super#expression expr acc in
          let symbol = Ppx_utils.gen_symbol ?prefix () in
          let variable = Ast_builder.Default.pvar ~loc symbol in
-         (* [open (struct … end)] hides our generated bindings from inferred
-            signatures, e.g., as printed by [ocamlc -i]. *)
-         let binding = [%stri open (struct let [%p variable] = [%e expr] end)] in
+         let binding = variable, expr in
          (* The dummy type constraint keeps type errors from mentioning the generated
             name, as OCaml prints "This expression has type…" for non-identifier
             expressions. *)
@@ -35,8 +33,21 @@ let hoisted_expressions_collector =
   end
 
 let expand_hoisting structure =
-  let expand_item item =
-    let new_item, hoisted = hoisted_expressions_collector#structure_item item [] in
-    List.rev (new_item :: hoisted)
+  let loc = Location.none in
+  let expand_item item = hoisted_expressions_collector#structure_item item [] in
+  let items, bindings =
+    List.map expand_item structure
+    |> List.split
   in
-  List.concat_map expand_item structure
+  let bindings =
+    List.flatten bindings
+    |> List.rev_map (fun (var, expr) -> [%stri let [%p var] = [%e expr]])
+  in
+  (* [open (struct … end)] hides our generated bindings from inferred
+     signatures, e.g., as printed by [ocamlc -i]. *)
+  let bindings_struct =
+    match bindings with
+    | [] -> []
+    | _  -> [%str open [%m Ast_builder.Default.pmod_structure ~loc bindings]]
+  in
+  bindings_struct @ items

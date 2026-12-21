@@ -19,9 +19,6 @@ Without antiquotations:
                     bp = 21;
                     ep = 28
                   }) " 1 + 1 "
-    end
-  open
-    struct
       let constr__000_ =
         Ppx_rocq_runtime.Tactics.memoize
           (Ppx_rocq_runtime.Terms.Constr.of_glob_constr (preterm__000_ : _))
@@ -47,9 +44,6 @@ With a default antiquotation:
                     bp = 26;
                     ep = 36
                   }) " %{0} + 1 "
-    end
-  open
-    struct
       let constr__000_ s =
         Ppx_rocq_runtime.Terms.Constr.of_glob_constr
           (Ppx_rocq_runtime.Parsing.substitute_in_glob_constr
@@ -77,9 +71,6 @@ With explicitly-kinded antiquotations:
                     bp = 24;
                     ep = 83
                   }) " %{0} + %{1} + %{2} + %{3} "
-    end
-  open
-    struct
       let constr__000_ s =
         Ppx_rocq_runtime.Terms.Constr.of_glob_constr
           (Ppx_rocq_runtime.Parsing.substitute_in_glob_constr
@@ -111,9 +102,6 @@ With a repeated antiquotation:
                     bp = 24;
                     ep = 44
                   }) " %{0} + %{1} + %{2} "
-    end
-  open
-    struct
       let constr__000_ s =
         Ppx_rocq_runtime.Terms.Constr.of_glob_constr
           (Ppx_rocq_runtime.Parsing.substitute_in_glob_constr

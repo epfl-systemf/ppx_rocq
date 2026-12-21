@@ -76,9 +76,6 @@ Missing colon:
                     bp = 29;
                     ep = 41
                   }) " %constr{x} "
-    end
-  open
-    struct
       let constr__000_ =
         Ppx_rocq_runtime.Tactics.memoize
           (Ppx_rocq_runtime.Terms.Constr.of_glob_constr (preterm__000_ : _))
@@ -104,9 +101,6 @@ Invalid character in the kind:
                     bp = 28;
                     ep = 42
                   }) " %co-nstr:{x} "
-    end
-  open
-    struct
       let constr__000_ =
         Ppx_rocq_runtime.Tactics.memoize
           (Ppx_rocq_runtime.Terms.Constr.of_glob_constr (preterm__000_ : _))
@@ -132,9 +126,6 @@ Empty kind:
                     bp = 26;
                     ep = 33
                   }) " %:{x} "
-    end
-  open
-    struct
       let constr__000_ =
         Ppx_rocq_runtime.Tactics.memoize
           (Ppx_rocq_runtime.Terms.Constr.of_glob_constr (preterm__000_ : _))
@@ -160,9 +151,6 @@ Lone percent sign:
                     bp = 28;
                     ep = 37
                   }) " 100 % 3 "
-    end
-  open
-    struct
       let constr__000_ =
         Ppx_rocq_runtime.Tactics.memoize
           (Ppx_rocq_runtime.Terms.Constr.of_glob_constr (preterm__000_ : _))
@@ -188,9 +176,6 @@ No braces:
                     bp = 24;
                     ep = 36
                   }) " %constr: x "
-    end
-  open
-    struct
       let constr__000_ =
         Ppx_rocq_runtime.Tactics.memoize
           (Ppx_rocq_runtime.Terms.Constr.of_glob_constr (preterm__000_ : _))
