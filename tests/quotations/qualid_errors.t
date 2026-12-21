@@ -5,19 +5,19 @@ Antiquotation kinds are not allowed:
   $ ppx_check <<EOF
   > let unknown_kind = {%qualid|%constr:{m}.add|}
   > EOF
-  File "test.ml", line 1, characters 29-35:
+  File "test.ml", line 1, characters 29-36:
   1 | let unknown_kind = {%qualid|%constr:{m}.add|}
-                                   ^^^^^^
-  Warning 22 [preprocessor]: Unknown antiquotation "constr"
+                                   ^^^^^^^
+  Warning 22 [preprocessor]: Unknown antiquotation "constr:"
 
 Unclosed interpolation:
 
   $ ppx_check <<EOF
   > let unclosed = {%qualid|x_%{n|}
   > EOF
-  File "test.ml", line 1, characters 26-29:
+  File "test.ml", line 1, characters 28-29:
   1 | let unclosed = {%qualid|x_%{n|}
-                                ^^^
+                                  ^
   Error: Unclosed antiquotation
          Hint: close the antiquotation with '}'
   [2]

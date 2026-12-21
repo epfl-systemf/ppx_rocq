@@ -5,29 +5,30 @@ Misspelled antiquotation kind:
   $ ppx_check <<EOF
   > let misspelled = {%pattern| %patern:{x} |}
   > EOF
-  File "test.ml", line 1, characters 29-35:
+  File "test.ml", line 1, characters 29-36:
   1 | let misspelled = {%pattern| %patern:{x} |}
-                                   ^^^^^^
-  Warning 22 [preprocessor]: Unknown antiquotation "patern"
+                                   ^^^^^^^
+  Warning 22 [preprocessor]: Unknown antiquotation "patern:"
+  Hint: Did you mean pattern:?
 
 Unknown antiquotation kind:
 
   $ ppx_check <<EOF
   > let unknown = {%pattern| %foo:{x} |}
   > EOF
-  File "test.ml", line 1, characters 26-29:
+  File "test.ml", line 1, characters 26-30:
   1 | let unknown = {%pattern| %foo:{x} |}
-                                ^^^
-  Warning 22 [preprocessor]: Unknown antiquotation "foo"
+                                ^^^^
+  Warning 22 [preprocessor]: Unknown antiquotation "foo:"
 
 Unclosed default antiquotation:
 
   $ ppx_check <<EOF
   > let unclosed = {%pattern| 1 + %{x |}
   > EOF
-  File "test.ml", line 1, characters 30-34:
+  File "test.ml", line 1, characters 32-34:
   1 | let unclosed = {%pattern| 1 + %{x |}
-                                    ^^^^
+                                      ^^
   Error: Unclosed antiquotation
          Hint: close the antiquotation with '}'
   [2]
@@ -37,9 +38,9 @@ Unclosed explicit antiquotation:
   $ ppx_check <<EOF
   > let unclosed_explicit = {%pattern| 1 + %constr:{x |}
   > EOF
-  File "test.ml", line 1, characters 39-50:
+  File "test.ml", line 1, characters 48-50:
   1 | let unclosed_explicit = {%pattern| 1 + %constr:{x |}
-                                             ^^^^^^^^^^^
+                                                      ^^
   Error: Unclosed antiquotation
          Hint: close the antiquotation with '}'
   [2]

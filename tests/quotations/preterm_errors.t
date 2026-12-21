@@ -5,40 +5,40 @@ Misspelled antiquotation kind:
   $ ppx_check <<EOF
   > let misspelled = {%preterm| %preterm_:{x} |}
   > EOF
-  File "test.ml", line 1, characters 29-37:
+  File "test.ml", line 1, characters 29-38:
   1 | let misspelled = {%preterm| %preterm_:{x} |}
-                                   ^^^^^^^^
-  Warning 22 [preprocessor]: Unknown antiquotation "preterm_"
-  Hint: Did you mean preterm?
+                                   ^^^^^^^^^
+  Warning 22 [preprocessor]: Unknown antiquotation "preterm_:"
+  Hint: Did you mean preterm:?
 
 Unknown antiquotation kind:
 
   $ ppx_check <<EOF
   > let unknown = {%preterm| %foo:{x} |}
   > EOF
-  File "test.ml", line 1, characters 26-29:
+  File "test.ml", line 1, characters 26-30:
   1 | let unknown = {%preterm| %foo:{x} |}
-                                ^^^
-  Warning 22 [preprocessor]: Unknown antiquotation "foo"
+                                ^^^^
+  Warning 22 [preprocessor]: Unknown antiquotation "foo:"
 
 Antiquotation kind that is not supported by this quotation:
 
   $ ppx_check <<EOF
   > let unsupported = {%preterm| %pattern:{x} |}
   > EOF
-  File "test.ml", line 1, characters 30-37:
+  File "test.ml", line 1, characters 30-38:
   1 | let unsupported = {%preterm| %pattern:{x} |}
-                                    ^^^^^^^
-  Warning 22 [preprocessor]: Unknown antiquotation "pattern"
+                                    ^^^^^^^^
+  Warning 22 [preprocessor]: Unknown antiquotation "pattern:"
 
 Unclosed default antiquotation:
 
   $ ppx_check <<EOF
   > let unclosed = {%preterm| 1 + %{x |}
   > EOF
-  File "test.ml", line 1, characters 30-34:
+  File "test.ml", line 1, characters 32-34:
   1 | let unclosed = {%preterm| 1 + %{x |}
-                                    ^^^^
+                                      ^^
   Error: Unclosed antiquotation
          Hint: close the antiquotation with '}'
   [2]
@@ -48,9 +48,9 @@ Unclosed explicit antiquotation:
   $ ppx_check <<EOF
   > let unclosed_explicit = {%preterm| 1 + %constr:{x |}
   > EOF
-  File "test.ml", line 1, characters 39-50:
+  File "test.ml", line 1, characters 48-50:
   1 | let unclosed_explicit = {%preterm| 1 + %constr:{x |}
-                                             ^^^^^^^^^^^
+                                                      ^^
   Error: Unclosed antiquotation
          Hint: close the antiquotation with '}'
   [2]

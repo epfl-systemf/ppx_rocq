@@ -2,6 +2,6 @@
  (name ppx_rocq)
  (public_name ppx_rocq)
  (kind ppx_rewriter)
- (libraries ppxlib)
+ (libraries ppxlib rocq-runtime.clib)
  (ppx_runtime_libraries ppx_rocq.runtime)
  (preprocess (pps ppxlib.metaquot)))

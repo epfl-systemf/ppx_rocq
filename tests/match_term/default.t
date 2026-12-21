@@ -17,8 +17,8 @@ Literal scrutinee:
                     line_nb_last = 1;
                     bol_pos = 0;
                     bol_pos_last = 0;
-                    bp = 25;
-                    ep = 36
+                    bp = 27;
+                    ep = 34
                   }) " 1 + 1 "
       let constr__000_ =
         Ppx_rocq_runtime.Tactics.memoize

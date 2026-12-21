@@ -16,7 +16,7 @@ Without interpolation:
                 bol_pos_last = 0;
                 bp = 20;
                 ep = 21
-              }) (String.concat "" ["x"])
+              }) "x"
 
 With interpolation:
 
@@ -34,4 +34,4 @@ With interpolation:
                 bol_pos_last = 0;
                 bp = 27;
                 ep = 33
-              }) (String.concat "" ["x_"; (n : string)])
+              }) (String.concat "" ["x_"; n])

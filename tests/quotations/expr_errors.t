@@ -5,40 +5,40 @@ Misspelled antiquotation kind:
   $ ppx_check <<EOF
   > let misspelled = {%expr| %exprr:{x} |}
   > EOF
-  File "test.ml", line 1, characters 26-31:
+  File "test.ml", line 1, characters 26-32:
   1 | let misspelled = {%expr| %exprr:{x} |}
-                                ^^^^^
-  Warning 22 [preprocessor]: Unknown antiquotation "exprr"
-  Hint: Did you mean expr?
+                                ^^^^^^
+  Warning 22 [preprocessor]: Unknown antiquotation "exprr:"
+  Hint: Did you mean expr:?
 
 Unknown antiquotation kind:
 
   $ ppx_check <<EOF
   > let unknown = {%expr| %foo:{x} |}
   > EOF
-  File "test.ml", line 1, characters 23-26:
+  File "test.ml", line 1, characters 23-27:
   1 | let unknown = {%expr| %foo:{x} |}
-                             ^^^
-  Warning 22 [preprocessor]: Unknown antiquotation "foo"
+                             ^^^^
+  Warning 22 [preprocessor]: Unknown antiquotation "foo:"
 
 Antiquotation kind that is not supported by this quotation:
 
   $ ppx_check <<EOF
   > let unsupported = {%expr| %pattern:{x} |}
   > EOF
-  File "test.ml", line 1, characters 27-34:
+  File "test.ml", line 1, characters 27-35:
   1 | let unsupported = {%expr| %pattern:{x} |}
-                                 ^^^^^^^
-  Warning 22 [preprocessor]: Unknown antiquotation "pattern"
+                                 ^^^^^^^^
+  Warning 22 [preprocessor]: Unknown antiquotation "pattern:"
 
 Unclosed default antiquotation:
 
   $ ppx_check <<EOF
   > let unclosed = {%expr| 1 + %{x |}
   > EOF
-  File "test.ml", line 1, characters 27-31:
+  File "test.ml", line 1, characters 29-31:
   1 | let unclosed = {%expr| 1 + %{x |}
-                                 ^^^^
+                                   ^^
   Error: Unclosed antiquotation
          Hint: close the antiquotation with '}'
   [2]
@@ -48,9 +48,9 @@ Unclosed explicit antiquotation:
   $ ppx_check <<EOF
   > let unclosed_explicit = {%expr| 1 + %constr:{x |}
   > EOF
-  File "test.ml", line 1, characters 36-47:
+  File "test.ml", line 1, characters 45-47:
   1 | let unclosed_explicit = {%expr| 1 + %constr:{x |}
-                                          ^^^^^^^^^^^
+                                                   ^^
   Error: Unclosed antiquotation
          Hint: close the antiquotation with '}'
   [2]
