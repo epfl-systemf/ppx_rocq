@@ -12,7 +12,7 @@ let () =
   Driver.Cookies.add_simple_handler
     "ppx_rocq.camltac_mode"
     Ast_pattern.(ebool __)
-    ~f:(fun value -> camltac_mode := Option.value ~default:false value)
+    ~f:(fun value -> camltac_mode := Option.default false value)
 
 let persist ~loc ~string_loc e =
   if not !camltac_mode then e

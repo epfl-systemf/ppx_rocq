@@ -1,6 +1,8 @@
-(** Methods for detecting and parsing pattern variables. *)
+(** Pattern variables. *)
 
 open Ppxlib
+
+(** {1 Pattern variables} *)
 
 type kind =
   | First_order
@@ -10,9 +12,23 @@ type t =
   { name: Located_string.t;
     kind: kind }
 
+let kind { kind } = kind
+
+let ident_name { name; kind } =
+  let n =
+    match kind with
+    | First_order  -> 1
+    | Second_order -> 2
+  in
+  Located_string.drop n name |> Located_string.to_string
+
+let loc { name } = Located_string.loc name
+
+(** {2 Sets} *)
+
 module Ord = struct
   type nonrec t = t
-  let compare x y = String.compare x.name.txt y.name.txt
+  let compare x y = String.compare (ident_name x) (ident_name y)
 end
 
 module Map = Map.Make(Ord)
@@ -35,49 +51,37 @@ module Set = struct
       ) s1 s2
 
    let elements = Map.bindings
+
+   let of_list l = List.fold_right add l empty
 end
 
-(* TODO: We perform a very limited logic:
-   - We don't check that the first letter is lowercase.
-   - We don't warn when the character is supported by Rocq, but not by OCaml. *)
-let is_ident_char = function
-  | 'a'..'z' | 'A'..'Z' | '0'..'9' | '_' | '\'' -> true
-  | _ -> false
+(** {2 Parsing} *)
 
-let parse_name ~question_mark string =
-  let ident_start = Located_string.advance "?" question_mark in
-  let ident_end = Located_string.find_f ~from:ident_start (Fun.negate is_ident_char) string in
-  let name = Located_string.substring ~from:ident_start ?until:ident_end string in
-  match name.txt with
-  | "" -> None
-  | _ -> Some (name, ident_end)
+let variable_kind (string: Located_string.t) =
+  if Located_string.starts_with ~prefix:"@?" string then
+    let prefix, rest = Located_string.split 2 string in
+    Some (Second_order, prefix, rest)
+  else if Located_string.starts_with ~prefix:"?" string then
+    let prefix, rest = Located_string.split 1 string in
+    Some (First_order, prefix, rest)
+  else
+    None
 
-let rec find ~from string =
-  let ( let* ) = Option.bind in
-  let* question_mark = Located_string.find ~from '?' string in
-  (* Check for second-order patterns of the form [@?ident]. *)
-  let kind, start_pos =
-    match Located_string.previous question_mark with
-    | Some pos when Located_string.lookup pos string == '@' ->
-       Second_order, pos
-    | _ -> First_order, question_mark
-  in
-  match parse_name ~question_mark string with
-  | Some (name, ident_end) ->
-     let loc = { loc_start = start_pos.pos; loc_end = name.loc.loc_end; loc_ghost = false } in
-     Some ({ name = { txt = name.txt; loc }; kind }, ident_end)
-  | None ->
-     (* False positive: the string contained a lone "?". *)
-     find ~from:(Located_string.advance "?" question_mark) string
+let variable_matcher (string: Located_string.t) =
+  match variable_kind string with
+  | None -> None
+  | Some (kind, prefix, rest) ->
+     let open Located_string in
+     let name, rest = span_utf8 Rocq_ident.is_valid_letter rest in
+     if is_empty name then None
+     else
+       (* Include the "@?" or "?" in the name. *)
+       Some ({ name = take (length prefix + length name) string; kind }, rest)
 
-let rec find_all_from ~from ~acc string =
-  match find ~from string with
-  | None -> acc
-  | Some (pattern, None) -> Set.add pattern acc
-  | Some (pattern, Some pattern_end) ->
-     find_all_from ~from:pattern_end ~acc:(Set.add pattern acc) string
-
-let find_all ~loc string =
-  let string = { txt = string; loc } in
-  let start = Located_string.start_position loc in
-  find_all_from ~from:start ~acc:Set.empty string
+let rec find_all string =
+  let variables =
+    Located_string.search_all
+      ~start:(fun c -> c == '?' || c == '@')
+      ~matcher:variable_matcher
+      string
+  in Set.of_list variables

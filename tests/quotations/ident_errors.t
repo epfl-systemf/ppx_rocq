@@ -5,19 +5,19 @@ Antiquotation kinds are not allowed:
   $ ppx_check <<EOF
   > let unknown_kind = {%ident|x_%expr:{n}|}
   > EOF
-  File "test.ml", line 1, characters 30-34:
+  File "test.ml", line 1, characters 30-35:
   1 | let unknown_kind = {%ident|x_%expr:{n}|}
-                                    ^^^^
-  Warning 22 [preprocessor]: Unknown antiquotation "expr"
+                                    ^^^^^
+  Warning 22 [preprocessor]: Unknown antiquotation "expr:"
 
 Unclosed interpolation:
 
   $ ppx_check <<EOF
   > let unclosed = {%ident|x_%{n|}
   > EOF
-  File "test.ml", line 1, characters 25-28:
+  File "test.ml", line 1, characters 27-28:
   1 | let unclosed = {%ident|x_%{n|}
-                               ^^^
+                                 ^
   Error: Unclosed antiquotation
          Hint: close the antiquotation with '}'
   [2]

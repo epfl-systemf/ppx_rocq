@@ -9,7 +9,7 @@ type term_pattern =
   | Term of pattern_expr                        (** Matches the whole term. *)
   | Context of pattern_expr * string loc option (** e.g. [Context "?x + ?y" as c] *)
 and pattern_expr =
-  | Pattern of string loc       (** e.g. ["?x + ?y"] *)
+  | Pattern of Located_string.t (** e.g. ["?x + ?y"] *)
   | Wildcard of location option (** [_] *)
 
 (** Type of patterns for matching hypotheses. *)
@@ -32,7 +32,7 @@ type 'pattern match_case =
 
 (** Type of scrutinees of the term pattern-matching constructs. *)
 type match_term_scrutinee =
-  | Literal of string loc    (** ["…"] *)
+  | Literal of Located_string.t (** ["…"] *)
   | Expression of expression (** Any expression of type [constr]. *)
 
 (** Type of term-matching expressions. *)
@@ -58,10 +58,15 @@ type match_key =
 (** Term-matching patterns.
 
     Example: ["?x + ?y"], [_]. *)
+let literal_string () =
+  Ast_pattern.(
+    map ~f:(fun f s loc delimiter -> f (Located_string.of_literal ?delimiter ~loc s))
+      (pconst_string __ __ __))
+
 let pattern_expr (): (pattern, pattern_expr -> 'a, 'a) Ast_pattern.t =
   let regular_pattern = Ast_pattern.(
-      map ~f:(fun f s loc -> f (Pattern { txt = s; loc })) @@
-        ppat_constant (pconst_string __ __ drop))
+      map ~f:(fun f lit -> f (Pattern lit)) @@
+        ppat_constant (literal_string ()))
   in
   let wildcard_pattern = Ast_pattern.(
       map ~f:(fun f loc -> f (Wildcard (Some loc))) @@
@@ -106,10 +111,11 @@ let match_term_case =
 let match_term: (expression, match_term_expression -> expression, expression) Ast_pattern.t =
   let match_term = Ast_pattern.(pexp_match __' (many match_term_case)) in
   let literal_scrutinee =
+    let literal = Ast_pattern.(pexp_constant (literal_string ())) in
     Ast_pattern.(
       alt
-        (pexp_extension (extension (string "constr") (single_expr_payload (estring __')))) (* [%constr "…"] *)
-        (estring __')) (* "…" *)
+        (pexp_extension (extension (string "constr") (single_expr_payload literal))) (* [%constr "…"] *)
+        literal) (* "…" *)
   in
   Ast_pattern.(map ~f:(fun f { txt = scrutinee; loc } cases ->
                    (* Check whether the scrutinee is a constant string. *)
@@ -207,15 +213,16 @@ let context_var pattern =
 
 let pattern_variables pattern =
   match pattern_expr pattern with
-  | Pattern string -> Pattern_variable.find_all ~loc:string.loc string.txt
+  | Pattern string -> Pattern_variable.find_all string
 
   | Wildcard _ -> Pattern_variable.Set.empty
 
 module Term = struct
   let expand_pattern ~loc pattern =
     match pattern with
-    | Pattern { txt = pattern; loc = pattern_loc } ->
-       let pattern_expr = Ast_builder.Default.estring ~loc:pattern_loc pattern in
+    | Pattern pattern ->
+       let pattern_loc = Located_string.loc pattern in
+       let pattern_expr = Ast_builder.Default.estring ~loc:pattern_loc (Located_string.to_string pattern) in
        [%expr [%rocq.pattern [%e pattern_expr]]]
     | Wildcard wildcard_loc ->
        let loc = match wildcard_loc with Some loc -> loc | None -> loc in
@@ -240,8 +247,9 @@ module Term = struct
     | [] ->
        [%expr fun [%p context] _ -> [%e rhs.txt]]
     | pattern_variables ->
-       let to_binding (Pattern_variable.{ name; _ }, occurrences) =
-         let loc = name.loc in
+       let to_binding (var, occurrences) =
+         let loc = Pattern_variable.loc var in
+         let name = { txt = Pattern_variable.ident_name var; loc } in
          let name_expr = Ast_builder.Default.estring ~loc name.txt in
          (* Silence "unused variable" warning for non-linear variables. *)
          let allow_unused = occurrences >= 2 in
@@ -276,7 +284,7 @@ module Term = struct
     | Expression scrutinee ->
        [%expr [%e match_key] [%e scrutinee] [%e cases]]
     | Literal scrutinee ->
-       let scrutinee = Ast_builder.Default.estring ~loc:scrutinee.loc scrutinee.txt in
+       let scrutinee = Ast_builder.Default.estring ~loc:(Located_string.loc scrutinee) (Located_string.to_string scrutinee) in
        [%expr let* __scrutinee = [%constr [%e scrutinee]] in [%e match_key] __scrutinee [%e cases]]
 end
 

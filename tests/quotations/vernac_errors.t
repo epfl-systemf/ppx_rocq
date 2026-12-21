@@ -5,19 +5,19 @@ Antiquotation kinds are not allowed:
   $ ppx_check <<EOF
   > let unknown_kind = {%vernac|Definition %ident:{name} := 0.|}
   > EOF
-  File "test.ml", line 1, characters 40-45:
+  File "test.ml", line 1, characters 40-46:
   1 | let unknown_kind = {%vernac|Definition %ident:{name} := 0.|}
-                                              ^^^^^
-  Warning 22 [preprocessor]: Unknown antiquotation "ident"
+                                              ^^^^^^
+  Warning 22 [preprocessor]: Unknown antiquotation "ident:"
 
 Unclosed interpolation:
 
   $ ppx_check <<EOF
   > let unclosed = {%vernac|x_%{n|}
   > EOF
-  File "test.ml", line 1, characters 26-29:
+  File "test.ml", line 1, characters 28-29:
   1 | let unclosed = {%vernac|x_%{n|}
-                                ^^^
+                                  ^
   Error: Unclosed antiquotation
          Hint: close the antiquotation with '}'
   [2]

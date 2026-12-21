@@ -16,7 +16,7 @@ Without interpolation:
                 bol_pos_last = 0;
                 bp = 21;
                 ep = 28
-              }) (String.concat "" ["Nat.add"])
+              }) "Nat.add"
 
 With interpolation:
 
@@ -34,4 +34,4 @@ With interpolation:
                 bol_pos_last = 0;
                 bp = 28;
                 ep = 36
-              }) (String.concat "" [(m : string); ".add"])
+              }) (String.concat "" [m; ".add"])

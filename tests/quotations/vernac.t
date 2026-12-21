@@ -16,7 +16,7 @@ Without interpolation:
                 bol_pos_last = 0;
                 bp = 21;
                 ep = 31
-              }) (String.concat "" ["Check nat."])
+              }) "Check nat."
 
 With interpolation:
 
@@ -34,4 +34,4 @@ With interpolation:
                 bol_pos_last = 0;
                 bp = 28;
                 ep = 52
-              }) (String.concat "" ["Definition "; (name : string); " := 0."])
+              }) (String.concat "" ["Definition "; name; " := 0."])
