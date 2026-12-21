@@ -39,14 +39,15 @@ Literal scrutinee:
         Ppx_rocq_runtime.Terms.Pattern.of_glob_constr (preterm__001_ : _)
     end
   let literal =
-    let* __scrutinee = (constr__000_ : _)
-     in
-    Ppx_rocq_runtime.Pattern_matching.match_term __scrutinee
-      [(((let* pattern = (pattern__000_ : _)
-           in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchPattern pattern))),
-         ((fun _ ->
-             fun __subst ->
-               let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst in x)))]
+    Proofview.tclBIND (constr__000_ : _)
+      (fun __scrutinee ->
+         Ppx_rocq_runtime.Pattern_matching.match_term __scrutinee
+           [(((let open Ppx_rocq_runtime.Pattern_matching in
+                 match_pattern (pattern__000_ : _))),
+              ((fun _ ->
+                  fun __subst ->
+                    let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst in
+                    x)))])
 
 Expression scrutinee:
 
@@ -74,15 +75,14 @@ Expression scrutinee:
     end
   let expression =
     Ppx_rocq_runtime.Pattern_matching.match_term t
-      [(((let* pattern = (pattern__000_ : _)
-           in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchPattern pattern))),
+      [(((let open Ppx_rocq_runtime.Pattern_matching in
+            match_pattern (pattern__000_ : _))),
          ((fun _ ->
              fun __subst ->
                let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst in
                let y = Ppx_rocq_runtime.Pattern_matching.get "y" __subst in
                (x, y))));
-      (((let* pattern = Ppx_rocq_runtime.Terms.Pattern.wildcard
-          in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchPattern pattern))),
+      (((let open Ppx_rocq_runtime.Pattern_matching in match_pattern wildcard)),
         ((fun _ -> fun _ -> (t, t))))]
 
 Non-linear pattern variable:
@@ -110,8 +110,8 @@ Non-linear pattern variable:
     end
   let non_linear =
     Ppx_rocq_runtime.Pattern_matching.match_term t
-      [(((let* pattern = (pattern__000_ : _)
-           in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchPattern pattern))),
+      [(((let open Ppx_rocq_runtime.Pattern_matching in
+            match_pattern (pattern__000_ : _))),
          ((fun _ ->
              fun __subst ->
                let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst
@@ -144,12 +144,11 @@ Context patterns:
     end
   let context =
     Ppx_rocq_runtime.Pattern_matching.match_term t
-      [(((let* pattern = (pattern__000_ : _)
-           in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchContext pattern))),
+      [(((let open Ppx_rocq_runtime.Pattern_matching in
+            match_context (pattern__000_ : _))),
          ((fun ctx ->
              fun __subst ->
                let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst in
                (ctx, x))));
-      (((let* pattern = Ppx_rocq_runtime.Terms.Pattern.wildcard
-          in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchContext pattern))),
+      (((let open Ppx_rocq_runtime.Pattern_matching in match_context wildcard)),
         ((fun _ -> fun _ -> assert false)))]

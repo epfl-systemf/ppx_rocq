@@ -4,8 +4,40 @@ open Names
 open Tactics
 open Ltac2_plugin
 open Tac2match
+open Proofview
 
 let return = Proofview.tclUNIT
+
+(** {1 Matcher DSL} *)
+
+type term_matcher = match_pattern tactic
+
+let wildcard = Terms.Pattern.wildcard
+
+let match_pattern pattern =
+  let* pattern in return (MatchPattern pattern)
+
+let match_context pattern =
+  let* pattern in return (MatchContext pattern)
+
+type hypothesis_matcher = match_context_hyps tactic
+
+let hypothesis ?binder typ : hypothesis_matcher =
+  let* binder =
+    match binder with
+    | Some binder -> let* binder in return (Some binder)
+    | None        -> return None
+  in
+  let* typ in
+  return (binder, typ)
+
+type goal_matcher = match_rule tactic
+(** Type of matchers on goals. *)
+
+let goal_pattern hyps conclusion : goal_matcher =
+  let* hyps = Tactics.of_list hyps in
+  let* conclusion in
+  return (hyps, conclusion)
 
 (** {1 Substitutions} *)
 
@@ -23,11 +55,10 @@ let match_failed () =
 
 (** {1 Matching over terms} *)
 
-type 'a case = pattern Proofview.tactic * 'a continuation
-and pattern = Tac2match.match_pattern
-and 'a continuation = Constr_matching.context -> substitution -> 'a Proofview.tactic
+type 'a case = term_matcher * 'a continuation
+and 'a continuation = Constr_matching.context -> substitution -> 'a tactic
 
-let match_pattern t pattern =
+let try_match_pattern t pattern =
   let* env = Tactics.env in
   let* sigma = Tactics.evar_map in
   try
@@ -45,7 +76,7 @@ let instantiate_pattern _ _ pattern =
   pattern
 [%%endif]
 
-let match_context t pattern =
+let try_match_context t pattern =
   let* env = Tactics.env in
   let* sigma = Tactics.evar_map in
   let rec values_of_stream s =
@@ -64,10 +95,10 @@ let match_term t pattern k =
   match pattern with
   | MatchPattern pattern ->
      let context = Constr_matching.empty_context in
-     let* subst = match_pattern t pattern in
+     let* subst = try_match_pattern t pattern in
      return (fun () -> k context subst)
   | MatchContext pattern ->
-     let* (context, subst) = match_context t pattern in
+     let* (context, subst) = try_match_context t pattern in
      return (fun () -> k context subst)
 
 let multi_match_term t cases =
@@ -99,7 +130,7 @@ let match_term t cases = Proofview.tclONCE (multi_match_term t cases)
 
 (** {1 Matching over goals} *)
 
-type 'a goal_case = match_rule Proofview.tactic * ((Id.t * context * context) array -> 'a continuation)
+type 'a goal_case = goal_matcher * ((Id.t * context * context) array -> 'a continuation)
 
 let context_or_empty context =
   match context with
@@ -151,3 +182,11 @@ let lazy_match_goal ?(reverse = false) concl goal_patterns =
 let match_goal ?(reverse = false) concl goal_patterns =
   Proofview.tclONCE (multi_match_goal ~reverse concl goal_patterns)
 
+(* Make matching on goal focus by default. *)
+
+let focus_on_goal f ?reverse goal_patterns =
+  Proofview.Goal.enter_one (fun goal -> f ?reverse (Proofview.Goal.concl goal) goal_patterns)
+
+let match_goal ?(reverse = false) goal_patterns = focus_on_goal match_goal ~reverse goal_patterns
+let lazy_match_goal ?(reverse = false) goal_patterns = focus_on_goal lazy_match_goal ~reverse goal_patterns
+let multi_match_goal ?(reverse = false) goal_patterns = focus_on_goal multi_match_goal ~reverse goal_patterns

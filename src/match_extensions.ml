@@ -221,21 +221,19 @@ module Term = struct
   let expand_pattern ~loc pattern =
     match pattern with
     | Pattern pattern ->
-       let pattern_loc = Located_string.loc pattern in
-       let pattern_expr = Ast_builder.Default.estring ~loc:pattern_loc (Located_string.to_string pattern) in
-       [%expr [%rocq.pattern [%e pattern_expr]]]
+       Quotation.expand Term_quotations.pattern ~loc pattern
     | Wildcard wildcard_loc ->
        let loc = match wildcard_loc with Some loc -> loc | None -> loc in
-       [%expr Ppx_rocq_runtime.Terms.Pattern.wildcard]
+       [%expr wildcard]
 
   let expand_term_pattern ~loc pattern =
     match pattern with
     | Term pattern ->
        let expr = expand_pattern ~loc pattern in
-       [%expr let* pattern = [%e expr] in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchPattern pattern)]
+       [%expr match_pattern [%e expr]]
     | Context (pattern, _) ->
        let expr = expand_pattern ~loc pattern in
-       [%expr let* pattern = [%e expr] in Proofview.tclUNIT (Ltac2_plugin.Tac2match.MatchContext pattern)]
+       [%expr match_context [%e expr]]
 
   let expand_rhs ~loc ~context_var ~pattern_variables rhs =
     let context =
@@ -259,7 +257,7 @@ module Term = struct
        [%expr fun [%p context] __subst -> [%e Ppx_utils.with_let_bindings ~loc bindings rhs.txt]]
 
   let expand_case ~loc { pattern; rhs } =
-    let lhs = expand_term_pattern ~loc pattern in
+    let lhs = [%expr Ppx_rocq_runtime.Pattern_matching.([%e expand_term_pattern ~loc pattern])] in
     let pattern_variables = pattern_variables pattern in
     let context_var = context_var pattern in
     let rhs = expand_rhs ~loc ~context_var ~pattern_variables rhs in
@@ -284,8 +282,8 @@ module Term = struct
     | Expression scrutinee ->
        [%expr [%e match_key] [%e scrutinee] [%e cases]]
     | Literal scrutinee ->
-       let scrutinee = Ast_builder.Default.estring ~loc:(Located_string.loc scrutinee) (Located_string.to_string scrutinee) in
-       [%expr let* __scrutinee = [%constr [%e scrutinee]] in [%e match_key] __scrutinee [%e cases]]
+       let scrutinee = Quotation.expand Term_quotations.constr ~loc scrutinee in
+       [%expr Proofview.tclBIND [%e scrutinee] (fun __scrutinee -> [%e match_key] __scrutinee [%e cases])]
 end
 
 (** {2 Goal matching} *)
@@ -313,29 +311,22 @@ module Goal = struct
      hypotheses with _any_ body. *)
   let expand_binder_pattern ~loc binder_pattern =
     match binder_pattern with
-    | Term (Wildcard wildcard_loc) ->
-       let loc = match wildcard_loc with Some loc -> loc | None -> loc in
-       [%expr Proofview.tclUNIT None]
-    | _ ->
-       let pattern = Term.expand_term_pattern ~loc binder_pattern in
-       [%expr let* value = [%e pattern] in Proofview.tclUNIT (Some value)]
+    | Term (Wildcard _) -> None
+    | _                 -> Some (Term.expand_term_pattern ~loc binder_pattern)
 
   let expand_hypothesis ~loc { binder_pattern; type_pattern; _ } =
     let binder_pattern = expand_binder_pattern ~loc binder_pattern in
     let type_pattern = Term.expand_term_pattern ~loc type_pattern in
-    [%expr
-      let* binder = [%e binder_pattern] in
-      let* typ = [%e type_pattern] in
-      Proofview.tclUNIT (binder, typ)]
+    match binder_pattern with
+    | Some binder -> [%expr hypothesis ~binder:[%e binder] [%e type_pattern]]
+    | None        -> [%expr hypothesis [%e type_pattern]]
 
   let expand_goal_pattern ~loc { hypotheses; conclusion } =
     let hypotheses = List.map (expand_hypothesis ~loc) hypotheses in
     let conclusion = Term.expand_term_pattern ~loc conclusion in
     [%expr
-       let* hypotheses = Ppx_rocq_runtime.Tactics.of_list [%e Ast_builder.Default.elist ~loc hypotheses] in
-       let* conclusion = [%e conclusion] in
-       Proofview.tclUNIT (hypotheses, conclusion)
-    ]
+      Ppx_rocq_runtime.Pattern_matching.(
+        goal_pattern [%e Ast_builder.Default.elist ~loc hypotheses] [%e conclusion])]
 
   let expand_rhs ~loc goal_pattern rhs =
     let pattern_variables = goal_pattern_variables goal_pattern in
@@ -376,13 +367,7 @@ module Goal = struct
       |> Ast_builder.Default.elist ~loc
     in
     let reverse = Ast_builder.Default.ebool ~loc reverse in
-    [%expr
-        Proofview.Goal.enter_one (fun __goal ->
-          [%e match_key]
-            ~reverse:[%e reverse]
-            (Proofview.Goal.concl __goal)
-            [%e cases]
-    )]
+    [%expr [%e match_key] ~reverse:[%e reverse] [%e cases]]
 end
 
 (** {1 Context-free rules} *)
