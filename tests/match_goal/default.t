@@ -20,9 +20,6 @@ Conclusion only:
                     bp = 52;
                     ep = 58
                   }) " True "
-    end
-  open
-    struct
       let pattern__000_ =
         Ppx_rocq_runtime.Terms.Pattern.of_glob_constr (preterm__000_ : _)
     end
@@ -61,14 +58,8 @@ One hypothesis:
                     bp = 50;
                     ep = 54
                   }) " ?x "
-    end
-  open
-    struct
       let pattern__000_ =
         Ppx_rocq_runtime.Terms.Pattern.of_glob_constr (preterm__000_ : _)
-    end
-  open
-    struct
       let preterm__001_ =
         Ppx_rocq_runtime.Parsing.glob_pattern_of_string
           ~loc:(let open Loc in
@@ -81,14 +72,8 @@ One hypothesis:
                     bp = 62;
                     ep = 67
                   }) " nat "
-    end
-  open
-    struct
       let pattern__001_ =
         Ppx_rocq_runtime.Terms.Pattern.of_glob_constr (preterm__001_ : _)
-    end
-  open
-    struct
       let preterm__002_ =
         Ppx_rocq_runtime.Parsing.glob_pattern_of_string
           ~loc:(let open Loc in
@@ -101,9 +86,6 @@ One hypothesis:
                     bp = 75;
                     ep = 84
                   }) " ?x = ?x "
-    end
-  open
-    struct
       let pattern__002_ =
         Ppx_rocq_runtime.Terms.Pattern.of_glob_constr (preterm__002_ : _)
     end
@@ -164,14 +146,8 @@ Several hypotheses:
                     bp = 56;
                     ep = 61
                   }) " nat "
-    end
-  open
-    struct
       let pattern__000_ =
         Ppx_rocq_runtime.Terms.Pattern.of_glob_constr (preterm__000_ : _)
-    end
-  open
-    struct
       let preterm__001_ =
         Ppx_rocq_runtime.Parsing.glob_pattern_of_string
           ~loc:(let open Loc in
@@ -184,14 +160,8 @@ Several hypotheses:
                     bp = 72;
                     ep = 76
                   }) " ?y "
-    end
-  open
-    struct
       let pattern__001_ =
         Ppx_rocq_runtime.Terms.Pattern.of_glob_constr (preterm__001_ : _)
-    end
-  open
-    struct
       let preterm__002_ =
         Ppx_rocq_runtime.Parsing.glob_pattern_of_string
           ~loc:(let open Loc in
@@ -204,9 +174,6 @@ Several hypotheses:
                     bp = 93;
                     ep = 97
                   }) " ?y "
-    end
-  open
-    struct
       let pattern__002_ =
         Ppx_rocq_runtime.Terms.Pattern.of_glob_constr (preterm__002_ : _)
     end
@@ -292,14 +259,8 @@ Reversed hypotheses:
                     bp = 56;
                     ep = 60
                   }) " ?x "
-    end
-  open
-    struct
       let pattern__000_ =
         Ppx_rocq_runtime.Terms.Pattern.of_glob_constr (preterm__000_ : _)
-    end
-  open
-    struct
       let preterm__001_ =
         Ppx_rocq_runtime.Parsing.glob_pattern_of_string
           ~loc:(let open Loc in
@@ -312,9 +273,6 @@ Reversed hypotheses:
                     bp = 68;
                     ep = 72
                   }) " ?x "
-    end
-  open
-    struct
       let pattern__001_ =
         Ppx_rocq_runtime.Terms.Pattern.of_glob_constr (preterm__001_ : _)
     end
