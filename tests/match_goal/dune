@@ -1,0 +1,24 @@
+(cram
+ (applies_to default lazy multi)
+ (enabled_if
+  (>= %{ocaml_version} 5.2))
+ (setup_scripts ../helpers.sh)
+ (deps
+  (package ppx_rocq)
+  %{bin:ppx_rocq}))
+
+(cram
+ (applies_to default.4.14 lazy.4.14 multi.4.14)
+ (enabled_if
+  (< %{ocaml_version} 5.2))
+ (setup_scripts ../helpers.sh)
+ (deps
+  (package ppx_rocq)
+  %{bin:ppx_rocq}))
+
+(cram
+ (applies_to errors)
+ (setup_scripts ../helpers.sh)
+ (deps
+  (package ppx_rocq)
+  %{bin:ppx_rocq}))
