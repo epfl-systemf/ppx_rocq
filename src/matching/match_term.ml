@@ -61,9 +61,48 @@ let expand_case ~loc { lhs; rhs } =
      let rhs = List.fold_right expand_pattern_variable vars rhs in
      [%expr Ppx_rocq_runtime.Pattern_matching.([%e pattern]), fun [%p context_var] __subst -> [%e rhs]]
 
+let rec find_unreachable_cases = function
+  | [] -> [], []
+  | case :: cases ->
+     match case.lhs with
+     | Match_pattern (Wildcard _) -> [case], cases
+     | _ ->
+        let reachable, unreachable = find_unreachable_cases cases in
+        case :: reachable, unreachable
+
+let term_pattern_loc_start = function
+  | Pattern pattern -> (Located_string.loc pattern).loc_start
+  | Wildcard loc    -> loc.loc_start
+
+let match_pattern_loc_start = function
+  | Match_pattern pattern      -> term_pattern_loc_start pattern
+  | Match_context (pattern, _) -> term_pattern_loc_start pattern
+
+let warn_unreachable { lhs; rhs } =
+  let loc =
+    { loc_start = match_pattern_loc_start lhs;
+      loc_end   = rhs.pexp_loc.loc_end;
+      loc_ghost = true }
+  in
+  { txt = "This case is unreachable; consider using match%rocq or match%multi"; loc }
+
+let expand_unreachable_case ~loc case =
+  let expr = expand_case ~loc case in
+  let { txt = warning; loc } = warn_unreachable case in
+  Ast_diagnostics.warn ~loc warning expr
+
 let expand_cases key ~loc cases =
-  List.map (expand_case ~loc) cases |>
-  Ast_builder.Default.elist ~loc
+  let cases =
+    (* Check for unreachable cases in [match%lazy]. *)
+    match key with
+    | Lazy ->
+       let reachable, unreachable = find_unreachable_cases cases in
+       (List.map (expand_case ~loc) reachable)
+       @ (List.map (expand_unreachable_case ~loc) unreachable)
+    | _ ->
+       List.map (expand_case ~loc) cases
+  in
+  Ast_builder.Default.elist ~loc cases
 
 (** {2 Match expressions} *)
 
