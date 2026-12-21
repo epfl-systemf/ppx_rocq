@@ -6,4 +6,5 @@
  (kind ppx_rewriter)
  (libraries ppxlib rocq-runtime.clib)
  (ppx_runtime_libraries ppx_rocq.runtime)
- (preprocess (pps ppxlib.metaquot)))
+ (preprocess (pps ppxlib.metaquot))
+ (modules_without_implementation match_ast))

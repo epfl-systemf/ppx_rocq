@@ -15,9 +15,9 @@ let () =
       rule Term_quotations.open_constr;
       rule Term_quotations.pattern;
 
-      Match_extensions.Rocq.rule;
-      Match_extensions.Lazy.rule;
-      Match_extensions.Multi.rule;
+      Match_extensions.rocq;
+      Match_extensions.rocq_lazy;
+      Match_extensions.rocq_multi;
     ]
     ~impl:(Hoister.expand_hoisting)
     "ppx_rocq"

@@ -27,7 +27,7 @@ Conclusion only:
     Ppx_rocq_runtime.Pattern_matching.multi_match_goal ~reverse:false
       [(((let open Ppx_rocq_runtime.Pattern_matching in
             goal_pattern [] (match_pattern (pattern__000_ : _)))),
-         ((fun __hyps _ _ -> ())))]
+         ((fun _ _ _ -> ())))]
 
 One hypothesis:
 
@@ -87,12 +87,10 @@ One hypothesis:
               [hypothesis ~binder:(match_pattern (pattern__000_ : _))
                  (match_pattern (pattern__001_ : _))]
               (match_pattern (pattern__002_ : _)))),
-         ((fun __hyps ->
-             let (h, _, _) = __hyps.(0) in
-             fun _ __subst ->
-               let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst
-                 [@@ocaml.warning "-26"] in
-               h)))]
+         ((fun (([|(h, _, _)|])[@ocaml.warning "-8"]) _ __subst ->
+             let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst[@@ocaml.warning
+                                                                      "-26"] in
+             h)))]
 
 Several hypotheses:
 
@@ -153,17 +151,14 @@ Several hypotheses:
               [hypothesis (match_pattern (pattern__000_ : _));
               hypothesis ~binder:(match_pattern (pattern__001_ : _))
                 (match_pattern wildcard)] (match_context (pattern__002_ : _)))),
-         ((fun __hyps ->
-             let (h1, _, _) = __hyps.(0) in
-             let (h2, _, _) = __hyps.(1) in
-             fun c __subst ->
-               let y = Ppx_rocq_runtime.Pattern_matching.get "y" __subst
-                 [@@ocaml.warning "-26"] in
-               (h1, h2, c))));
+         ((fun (([|(h1, _, _);(h2, _, _)|])[@ocaml.warning "-8"]) c __subst ->
+             let y = Ppx_rocq_runtime.Pattern_matching.get "y" __subst[@@ocaml.warning
+                                                                      "-26"] in
+             (h1, h2, c))));
       (((let open Ppx_rocq_runtime.Pattern_matching in
            goal_pattern [hypothesis (match_pattern wildcard)]
              (match_pattern wildcard))),
-        ((fun __hyps -> let (h, _, _) = __hyps.(0) in fun _ _ -> h)))]
+        ((fun (([|(h, _, _)|])[@ocaml.warning "-8"]) _ _ -> h)))]
 
 Reversed hypotheses:
 
@@ -208,9 +203,7 @@ Reversed hypotheses:
             goal_pattern
               [hypothesis ~binder:(match_pattern (pattern__000_ : _))
                  (match_pattern wildcard)] (match_pattern (pattern__001_ : _)))),
-         ((fun __hyps ->
-             let (h, _, _) = __hyps.(0) in
-             fun _ __subst ->
-               let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst
-                 [@@ocaml.warning "-26"] in
-               h)))]
+         ((fun (([|(h, _, _)|])[@ocaml.warning "-8"]) _ __subst ->
+             let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst[@@ocaml.warning
+                                                                      "-26"] in
+             h)))]

@@ -1,0 +1,83 @@
+(** Matching over terms. *)
+
+open Ppxlib
+open Match_ast
+
+(** {1 Expansion} *)
+
+(** {2 Patterns} *)
+
+let expand_term_pattern ~loc pattern =
+  match pattern with
+  | Pattern pattern ->
+     Quotation.expand Term_quotations.pattern ~loc pattern
+  | Wildcard loc ->
+     [%expr wildcard]
+
+let expand_match_pattern ~loc = function
+  | Match_pattern pattern ->
+     let pattern = expand_term_pattern ~loc pattern in
+     [%expr match_pattern [%e pattern]]
+  | Match_context (pattern, _) ->
+     let pattern = expand_term_pattern ~loc pattern in
+     [%expr match_context [%e pattern]]
+
+let pattern_variables = function
+  | Pattern pattern -> Pattern_variable.find_all pattern
+  | Wildcard _      -> Pattern_variable.Set.empty
+
+let match_pattern_variables = function
+  | Match_pattern pattern      -> pattern_variables pattern
+  | Match_context (pattern, _) -> pattern_variables pattern
+
+let expand_pattern_variable (var, n) acc =
+  let loc = Pattern_variable.loc var in
+  let name = Pattern_variable.ident_name var in
+  let name_expr = Ast_builder.Default.estring ~loc name in
+  let var = Ast_builder.Default.ppat_var ~loc { txt = name; loc } in
+  let value = [%expr Ppx_rocq_runtime.Pattern_matching.get [%e name_expr] __subst] in
+  (* Silence "unused variable" warning for non-linear variables. *)
+  let allow_unused = n >= 2 in
+  if allow_unused then
+    [%expr let[@ocaml.warning "-26"] [%p var] = [%e value] in [%e acc]]
+  else
+    [%expr let [%p var] = [%e value] in [%e acc]]
+
+(** {2 Match cases} *)
+
+let expand_context_variable ~loc = function
+  | Match_context (_, Some c) ->
+     let loc = Located_string.loc c in
+     Ast_builder.Default.ppat_var ~loc (Located_string.to_string_loc c)
+  | _ -> [%pat? _]
+
+let expand_case ~loc { lhs; rhs } =
+  let pattern = expand_match_pattern ~loc lhs in
+  let pattern_vars = match_pattern_variables lhs in
+  let context_var = expand_context_variable ~loc lhs in
+  match Pattern_variable.Set.elements pattern_vars with
+  | [] -> [%expr Ppx_rocq_runtime.Pattern_matching.([%e pattern]), fun [%p context_var] _ -> [%e rhs]]
+  | vars ->
+     let rhs = List.fold_right expand_pattern_variable vars rhs in
+     [%expr Ppx_rocq_runtime.Pattern_matching.([%e pattern]), fun [%p context_var] __subst -> [%e rhs]]
+
+let expand_cases key ~loc cases =
+  List.map (expand_case ~loc) cases |>
+  Ast_builder.Default.elist ~loc
+
+(** {2 Match expressions} *)
+
+let expand_match_key ~loc = function
+  | Default -> [%expr Ppx_rocq_runtime.Pattern_matching.match_term]
+  | Lazy    -> [%expr Ppx_rocq_runtime.Pattern_matching.lazy_match_term]
+  | Multi   -> [%expr Ppx_rocq_runtime.Pattern_matching.multi_match_term]
+
+let expand_match ~loc key { scrutinee; cases } =
+  let match_function = expand_match_key ~loc key in
+  let cases = expand_cases key ~loc cases in
+  match scrutinee with
+  | Literal string ->
+     let scrutinee = Quotation.expand Term_quotations.constr ~loc string in
+     [%expr Proofview.tclBIND [%e scrutinee] (fun __scrutinee -> [%e match_function] __scrutinee [%e cases])]
+  | Expression expr ->
+     [%expr [%e match_function] [%e expr] [%e cases]]
