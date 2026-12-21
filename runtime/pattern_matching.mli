@@ -4,6 +4,15 @@ open Ltac2_plugin
 open Tac2match
 open Names
 
+(** {1 Substitutions} *)
+
+type substitution = Ltac_pretype.patvar_map
+(** Type of substitutions. *)
+
+val get : string -> substitution -> Evd.econstr
+(** [get x subst] returns the constr that is mapped to [x] in
+    [subst]. *)
+
 (** {1 Matching over terms} *)
 
 type 'a case = match_pattern Proofview.tactic * 'a continuation
@@ -11,9 +20,6 @@ type 'a case = match_pattern Proofview.tactic * 'a continuation
 
 and 'a continuation = context -> substitution -> 'a Proofview.tactic
 (** Type of continuations in a pattern matching branch. *)
-
-and substitution = Ltac_pretype.patvar_map
-(** Type of substitutions. *)
 
 val match_term : EConstr.constr -> 'a case list -> 'a Proofview.tactic
 (** [match_term t cases] performs pattern matching on term [t] with

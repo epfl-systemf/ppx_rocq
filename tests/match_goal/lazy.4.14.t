@@ -121,10 +121,8 @@ One hypothesis:
                   let (h, _, _) = __hyps.(0) in
                   fun _ ->
                     fun __subst ->
-                      let x =
-                        let open Names in
-                          Id.Map.find (Id.of_string "x") __subst[@@ocaml.warning
-                                                                  "-26"] in
+                      let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst
+                        [@@ocaml.warning "-26"] in
                       h)))])
 
 Several hypotheses:
@@ -220,10 +218,8 @@ Several hypotheses:
                   let (h2, _, _) = __hyps.(1) in
                   fun c ->
                     fun __subst ->
-                      let y =
-                        let open Names in
-                          Id.Map.find (Id.of_string "y") __subst[@@ocaml.warning
-                                                                  "-26"] in
+                      let y = Ppx_rocq_runtime.Pattern_matching.get "y" __subst
+                        [@@ocaml.warning "-26"] in
                       (h1, h2, c))));
            (((let* hypotheses =
                 Ppx_rocq_runtime.Tactics.of_list
@@ -312,8 +308,6 @@ Reversed hypotheses:
                   let (h, _, _) = __hyps.(0) in
                   fun _ ->
                     fun __subst ->
-                      let x =
-                        let open Names in
-                          Id.Map.find (Id.of_string "x") __subst[@@ocaml.warning
-                                                                  "-26"] in
+                      let x = Ppx_rocq_runtime.Pattern_matching.get "x" __subst
+                        [@@ocaml.warning "-26"] in
                       h)))])
