@@ -4,7 +4,7 @@
 
 type hole = Hole of int
 
-(* We capture the globalization environment, so that constrexprs substituted
+(* We capture the globalization sign, so that constrexprs substituted
    later can be internalized correctly. *)
 type glob_hole = hole * Genintern.glob_sign
 
@@ -25,12 +25,20 @@ let wit_hole : (hole, glob_hole) GenConstr.tag = GenConstr.create "ppx_rocq:hole
 
 [%%if rocq <= (9, 2)]
 let () =
-  let intern_hole ?loc:_ glob_sign hole = glob_sign, (hole, glob_sign) in
+  let intern_hole ?loc:_ glob_sign hole =
+    let open Genintern in
+    (* Strip the environment to avoid storing it in the .vo file. *)
+    let stored = { glob_sign with genv = Environ.empty_env } in
+    glob_sign, (hole, stored) in
   Genintern.register_intern0 wit_hole intern_hole;
   Genintern.register_intern_pat wit_hole intern_hole
 [%%else]
 let () =
-  let intern_hole ?loc:_ glob_sign hole = hole, glob_sign in
+  let intern_hole ?loc:_ glob_sign hole =
+    let open Genintern in
+    (* Strip the environment to avoid storing it in the .vo file. *)
+    let glob_sign = { glob_sign with genv = Environ.empty_env } in
+    hole, glob_sign in
   Genintern.register_intern_constr wit_hole intern_hole;
   Genintern.register_intern_pat wit_hole intern_hole
 [%%endif]
@@ -116,5 +124,9 @@ let find_glob_hole t =
 
 let rec fill_glob_holes f t =
   match find_glob_hole (DAst.get t) with
-  | Some (Hole n, glob_sign) -> f ?loc:t.loc (Hole n) glob_sign
+  | Some (Hole n, glob_sign) ->
+     let open Genintern in
+     (* Restore global environment. *)
+     let glob_sign = { glob_sign with genv = Global.env () } in
+     f ?loc:t.loc (Hole n) glob_sign
   | None -> Terms.Glob_constr.map (fill_glob_holes f) t
