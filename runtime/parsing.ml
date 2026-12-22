@@ -62,7 +62,7 @@ type genarg_antiquotation =
   [ `Constr of Terms.constr           (** [%{…}] or [%constr:{…}] *)
   | `Open_constr of Terms.open_constr (** [%open_constr:{…}] *)
   | `Preterm of Terms.glob_constr     (** [%preterm:{…}] *)
-  | `Pattern of Terms.pattern (** [%pattern:{…}]. Only allowed in [%pattern] quotations. *)
+  | `Pattern of Terms.pattern         (** [%pattern:{…}]. Only allowed in [%pattern] quotations. *)
   ]
 
 type antiquotation =
@@ -70,38 +70,32 @@ type antiquotation =
   | `Expr of Terms.constrexpr (** [%expr:{…}] *)
   ]
 
-(** As a performance optimization, we interpret [%preterm:{…}] and
-    [%constr:{…}] as generic arguments, so that we don't have to
+(** As a performance optimization, we interpret antiquotations as
+    generic arguments, so that we don't have to
     re-globalize/re-typecheck the given terms. *)
 
 [%%if rocq <= (9, 2)]
-let wit_antiquotation : (genarg_antiquotation, genarg_antiquotation, Util.Empty.t) Genarg.genarg_type =
-  Genarg.make0 "ppx_rocq:antiquotation"
+type 'a genconstr = ('a, 'a, Util.Empty.t) Genarg.genarg_type
+let create_uniform_genconstr name : 'a genconstr =
+  let wit = Genarg.make0 name in
+  let () = Genintern.register_intern0 wit (fun glob_sign v -> glob_sign, v) in
+  let () = Gensubst.register_subst0 wit (fun _ v -> v) in
+  wit
 [%%else]
-let wit_antiquotation : (genarg_antiquotation, genarg_antiquotation) GenConstr.tag =
-  GenConstr.create "ppx_rocq:antiquotation"
+type 'a genconstr = ('a, 'a) GenConstr.tag
+let create_uniform_genconstr name : 'a genconstr =
+  Genintern.create_uniform_genconstr name
 [%%endif]
 
-[%%if rocq <= (9, 2)]
-let intern_antiquotation ?loc:_ glob_sign (antiquotation: genarg_antiquotation) =
-  (* constr and preterm antiquotations are already internalized. *)
-  glob_sign, antiquotation
+let wit_preterm     : Terms.glob_constr genconstr = create_uniform_genconstr "%preterm"
+let wit_constr      : Terms.constr genconstr      = create_uniform_genconstr "%constr"
+let wit_open_constr : Terms.open_constr genconstr = create_uniform_genconstr "%open_constr"
+let wit_pattern     : Terms.pattern genconstr     = create_uniform_genconstr "%pattern"
 
-let () =
-  Genintern.register_intern0 wit_antiquotation intern_antiquotation
-[%%else]
-let intern_antiquotation ?loc:_ _glob_sign (antiquotation: genarg_antiquotation) =
-  (* constr and preterm antiquotations are already internalized. *)
-  antiquotation
+(** {3 In constrs} *)
 
-let () =
-  Genintern.register_intern_constr wit_antiquotation intern_antiquotation
-[%%endif]
-
-let () =
-  Genintern.register_intern_pat wit_antiquotation intern_antiquotation
-
-let interp_constr_antiquotation ?loc env sigma tycon c =
+let interp_constr_antiquotation ?loc ~poly:_ env sigma tycon c =
+  let env = GlobEnv.renamed_env env in
   let judgment = Retyping.get_judgment_of env sigma c in
   match tycon with
   | None -> judgment, sigma
@@ -133,7 +127,8 @@ let preterm_flags =
   }
 [%%endif]
 
-let interp_preterm_antiquotation env sigma tycon t =
+let interp_preterm_antiquotation ?loc ~poly:_ env sigma tycon t =
+  let env = GlobEnv.renamed_env env in
   let open Pretyping in
   let tycon =
     match tycon with
@@ -148,61 +143,58 @@ let interp_preterm_antiquotation env sigma tycon t =
   in
   Environ.make_judge t ty, sigma
 
-(** Interpret antiquotations in terms. *)
-let interp ?loc ~poly:_ env sigma tycon =
-  let env = GlobEnv.renamed_env env in
-  function
-  | `Constr c | `Open_constr c -> interp_constr_antiquotation ?loc env sigma tycon c
-  | `Preterm t -> interp_preterm_antiquotation env sigma tycon t
-  | `Pattern _ ->
-     (* Patterns cannot be used in constrs. *)
-     assert false
+let () =
+  GlobEnv.register_constr_interp0 wit_preterm     interp_preterm_antiquotation;
+  GlobEnv.register_constr_interp0 wit_constr      interp_constr_antiquotation;
+  GlobEnv.register_constr_interp0 wit_open_constr interp_constr_antiquotation
+
+(** {3 In patterns} *)
+
+[%%if rocq <= (9, 2)]
+let id_intern ?loc:_ glob_sign x = glob_sign, x
+[%%else]
+let id_intern ?loc:_ _ x = x
+[%%endif]
 
 let () =
-  GlobEnv.register_constr_interp0 wit_antiquotation interp
+  Genintern.register_intern_pat wit_preterm     id_intern;
+  Genintern.register_intern_pat wit_constr      id_intern;
+  Genintern.register_intern_pat wit_open_constr id_intern;
+  Genintern.register_intern_pat wit_pattern     id_intern
 
 [%%if rocq >= (9, 2)]
-let pattern_of_glob_constr env sigma ltac_map t =
+let interp_preterm_pat env sigma ltac_map t =
   let _, pattern = Patternops.pattern_of_glob_constr env t in
   Patternops.interp_pattern env sigma ltac_map pattern
 [%%else]
-let pattern_of_glob_constr env _ _ t =
+let interp_preterm_pat env _ _ t =
   let _, pattern = Patternops.pattern_of_glob_constr env t in
   pattern
 [%%endif]
 
-(** Interpret antiquotations in patterns. *)
-let interp_pat env sigma ltac_map =
-  function
-  | `Constr c | `Open_constr c -> Patternops.pattern_of_constr env sigma c
-  | `Preterm t -> pattern_of_glob_constr env sigma ltac_map t
-  | `Pattern p -> p
+let () =
+  Patternops.register_interp_pat wit_preterm     interp_preterm_pat;
+  Patternops.register_interp_pat wit_constr      (fun env sigma _ c -> Patternops.pattern_of_constr env sigma c);
+  Patternops.register_interp_pat wit_open_constr (fun env sigma _ c -> Patternops.pattern_of_constr env sigma c);
+  Patternops.register_interp_pat wit_pattern     (fun _ _ _ p -> p)
+
+(** {3 Printing} *)
+
+[%%if rocq <= (9, 2)]
+let register_printer wit printer =
+  let printer x = Genprint.PrinterBasic (fun env sigma -> printer env sigma x) in
+  Genprint.register_noval_print0 wit printer printer
+[%%else]
+let register_printer wit printer =
+  let printer x = Genprint.PrinterBasic (fun env sigma -> printer env sigma x) in
+  Genprint.register_constr_print wit printer printer
+[%%endif]
 
 let () =
-  Patternops.register_interp_pat wit_antiquotation interp_pat
-
-(* Module substitution does not affect our antiquotations. *)
-[%%if rocq <= (9, 2)]
-let () = Gensubst.register_subst0 wit_antiquotation (fun _ v -> v)
-[%%else]
-let () = Gensubst.register_constr_subst wit_antiquotation (fun _ v -> v)
-[%%endif]
-
-let print_antiquotation (antiquotation: genarg_antiquotation) =
-  let open Pp in
-  Genprint.PrinterBasic (fun env sigma ->
-    match antiquotation with
-    | `Constr c -> str "%constr:{" ++ Printer.pr_econstr_env env sigma c ++ str "}"
-    | `Open_constr c -> str "%open_constr:{" ++ Printer.pr_econstr_env env sigma c ++ str "}"
-    | `Preterm t -> str "%preterm:{" ++ Printer.pr_glob_constr_env env sigma t ++ str "}"
-    | `Pattern p -> str "%pattern:{" ++ Printer.pr_constr_pattern_env env sigma p ++ str "}"
-  )
-
-[%%if rocq <= (9, 2)]
-let () = Genprint.register_noval_print0 wit_antiquotation print_antiquotation print_antiquotation
-[%%else]
-let () = Genprint.register_constr_print wit_antiquotation print_antiquotation print_antiquotation
-[%%endif]
+  register_printer wit_preterm     Printer.pr_glob_constr_env;
+  register_printer wit_constr      Printer.pr_econstr_env;
+  register_printer wit_open_constr Printer.pr_econstr_env;
+  register_printer wit_pattern     Printer.pr_constr_pattern_env
 
 (** {2 Camlp5 grammar tricks} *)
 
@@ -242,18 +234,21 @@ let with_holes entry f =
 (** {2 Quasiparsing methods} *)
 
 [%%if rocq <= (9, 2)]
-let antiquotation_to_constrexpr ?loc : antiquotation -> Terms.constrexpr = function
-  | `Expr e -> e
-  | #genarg_antiquotation as antiquotation ->
-     let genarg = Constrexpr.CGenarg (Genarg.GenArg (Genarg.rawwit wit_antiquotation, antiquotation)) in
-     CAst.make ?loc genarg
+let genarg ?loc wit x =
+  let genarg = Constrexpr.CGenarg (Genarg.GenArg (Genarg.rawwit wit, x)) in
+  CAst.make ?loc genarg
 [%%else]
-let antiquotation_to_constrexpr ?loc : antiquotation -> Terms.constrexpr = function
-  | `Expr e -> e
-  | #genarg_antiquotation as antiquotation ->
-     let genarg = Constrexpr.CGenarg (GenConstr.Raw (wit_antiquotation, antiquotation)) in
-     CAst.make ?loc genarg
+let genarg ?loc wit x =
+  let genarg = Constrexpr.CGenarg (GenConstr.Raw (wit, x)) in
+  CAst.make ?loc genarg
 [%%endif]
+
+let antiquotation_to_constrexpr ?loc : antiquotation -> Terms.constrexpr = function
+  | `Expr e        -> e
+  | `Preterm p     -> genarg ?loc wit_preterm p
+  | `Constr c      -> genarg ?loc wit_constr c
+  | `Open_constr c -> genarg ?loc wit_open_constr c
+  | `Pattern p     -> genarg ?loc wit_pattern p
 
 let constrexpr_of_quasistring ?loc s =
   with_holes Procq.Constr.term (fun () -> parse_constrexpr ?loc s)
@@ -269,25 +264,31 @@ let substitute_in_constrexpr term substitutions =
     term
 
 [%%if rocq <= (9, 2)]
-let antiquotation_to_glob_constr ?loc (glob_sign: Genintern.glob_sign) : antiquotation -> Terms.glob_constr = function
-  | `Expr e ->
-     let env = glob_sign.genv in
-     let sigma = Evd.from_env env in
-     Constrintern.intern_core WithoutTypeConstraint env sigma glob_sign.intern_sign e
-  | `Preterm e -> e
-  | (`Constr _ | `Open_constr _ | `Pattern _) as antiquotation ->
-     let open Glob_term in
-     let genarg = GGenarg (Genarg.GenArg (Genarg.glbwit wit_antiquotation, antiquotation)) in
-     DAst.make ?loc genarg
+let glob_genarg ?loc wit x =
+  let open Glob_term in
+  let genarg = GGenarg (Genarg.GenArg (Genarg.glbwit wit, x)) in
+  DAst.make ?loc genarg
+
+let intern_core glob_sign e =
+  let env = glob_sign.Genintern.genv in
+  let sigma = Evd.from_env env in
+  Constrintern.intern_core WithoutTypeConstraint env sigma glob_sign.intern_sign e
 [%%else]
-let antiquotation_to_glob_constr ?loc glob_sign : antiquotation -> Terms.glob_constr = function
-  | `Expr e -> Constrintern.intern_core WithoutTypeConstraint glob_sign e
-  | `Preterm e -> e
-  | (`Constr _ | `Open_constr _ | `Pattern _) as antiquotation ->
-     let open Glob_term in
-     let genarg = GGenarg (GenConstr.Glb (wit_antiquotation, antiquotation)) in
-     DAst.make ?loc genarg
+let glob_genarg ?loc wit x =
+  let open Glob_term in
+  let genarg = GGenarg (GenConstr.Glb (wit, x)) in
+  DAst.make ?loc genarg
+
+let intern_core glob_sign e =
+  Constrintern.intern_core WithoutTypeConstraint glob_sign e
 [%%endif]
+
+let antiquotation_to_glob_constr ?loc glob_sign : antiquotation -> Terms.glob_constr = function
+  | `Expr e        -> intern_core glob_sign e
+  | `Preterm e     -> e
+  | `Constr c      -> glob_genarg ?loc wit_constr c
+  | `Open_constr c -> glob_genarg ?loc wit_open_constr c
+  | `Pattern p     -> glob_genarg ?loc wit_pattern p
 
 let glob_constr_of_quasistring ?loc s =
   let partial_term = constrexpr_of_quasistring ?loc s in
