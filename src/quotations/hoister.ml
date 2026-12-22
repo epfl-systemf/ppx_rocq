@@ -2,6 +2,22 @@
 
 open Ppxlib
 
+(** This is a better-behaved version of [Ppxlib.gen_symbol] that
+    maintains a different counter for each prefix. *)
+let gen_symbol =
+  let counts = ref [] in
+  fun ?(prefix = "_x") () -> begin
+    match List.assoc_opt prefix !counts with
+    | Some count ->
+       let n = !count in
+       count := n + 1;
+       Printf.sprintf "%s__%03i_" prefix n
+    | None ->
+       let count = ref 1 in
+       counts := (prefix, count) :: !counts;
+       Printf.sprintf "%s__000_" prefix
+  end
+
 let hoist ~loc ?name e =
   match name with
   | Some name ->
@@ -20,7 +36,7 @@ let hoisted_expressions_collector =
       match Ast_pattern.parse_res expr_pattern loc expr (fun prefix unannotated -> (prefix, unannotated)) with
       | Ok (prefix, expr) ->
          let expr, acc = super#expression expr acc in
-         let symbol = Ppx_utils.gen_symbol ?prefix () in
+         let symbol = gen_symbol ?prefix () in
          let variable = Ast_builder.Default.pvar ~loc symbol in
          let binding = variable, expr in
          (* The dummy type constraint keeps type errors from mentioning the generated

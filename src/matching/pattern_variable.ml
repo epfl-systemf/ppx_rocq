@@ -1,6 +1,7 @@
 (** Pattern variables. *)
 
 open Ppxlib
+open Ppx_rocq_quotations
 
 (** {1 Pattern variables} *)
 

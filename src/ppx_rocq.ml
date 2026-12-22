@@ -1,10 +1,11 @@
-(** Extension nodes for quoting Rocq terms. *)
+(** Registration of ppx_rocq extensions. *)
 
-open Quotation
+open Ppx_rocq_quotations
+open Ppx_rocq_matching
 
 let () =
   Ppxlib.Driver.register_transformation
-    ~rules:[
+    ~rules:Quotation.[
       rule String_quotations.ident;
       rule String_quotations.qualid;
       rule String_quotations.vernac;

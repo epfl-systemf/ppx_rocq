@@ -2,6 +2,7 @@
 
 open Ppxlib
 open Match_ast
+open Ppx_rocq_quotations
 
 (** {1 Expansion} *)
 
@@ -89,7 +90,7 @@ let warn_unreachable { lhs; rhs } =
 let expand_unreachable_case ~loc case =
   let expr = expand_case ~loc case in
   let { txt = warning; loc } = warn_unreachable case in
-  Ast_diagnostics.warn ~loc warning expr
+  [%expr [%e expr] [@ocaml.ppwarning [%e Ast_builder.Default.estring ~loc warning]]]
 
 let expand_cases key ~loc cases =
   let cases =

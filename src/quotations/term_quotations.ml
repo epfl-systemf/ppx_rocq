@@ -57,6 +57,14 @@ let warn_unknown_antiquotation ~kinds kind =
   in
   { txt = warning ^ hint; loc = Located_string.loc kind }
 
+let add_warnings warnings expr =
+  List.fold_left
+    (fun expr { txt; loc } ->
+      let warning = Ast_builder.Default.estring ~loc txt in
+      [%expr [%e expr] [@ocaml.ppwarning [%e warning]]])
+    expr
+    warnings
+
 let expand_with_antiquotations ~implicit ~explicit ~parse ~quasiparse ~loc string =
   let kinds = List.map fst explicit in
   let template = Template_string.parse ~kinds string in
@@ -64,10 +72,10 @@ let expand_with_antiquotations ~implicit ~explicit ~parse ~quasiparse ~loc strin
     Template_string.mispelled_antiquotations template
     |> List.map (warn_unknown_antiquotation ~kinds)
   in
-  let runtime_template = runtime_template ~loc template |> Ast_diagnostics.warn' warnings in
+  let runtime_template = runtime_template ~loc template |> add_warnings warnings in
   let antiquotations = List.filter_map (expand_fragment ~loc ~implicit ~explicit) template in
   let string_loc = Located_string.loc string in
-  let rocq_loc = Ppx_utils.rocq_loc_of_loc string_loc in
+  let rocq_loc = Quotation.rocq_loc_of_loc string_loc in
   match antiquotations with
   | [] -> parse ~loc ~string_loc ~rocq_loc ~string:runtime_template
   | _  ->
@@ -102,12 +110,12 @@ let preterm =
     ~explicit:Antiquotations.term
     ~parse:(fun ~loc ~string_loc ~rocq_loc ~string ->
       [%expr Ppx_rocq_runtime.Parsing.glob_constr_of_string ~loc:[%e rocq_loc] [%e string]]
-      |> Persistent_objects.persist ~loc ~string_loc
+      |> Camltac.persist ~loc ~string_loc
       |> Hoister.hoist ~loc ~name:"preterm"
     )
     ~quasiparse:(fun ~loc ~string_loc ~rocq_loc ~string ~antiquotations ->
       [%expr Ppx_rocq_runtime.Parsing.glob_constr_of_quasistring ~loc:[%e rocq_loc] [%e string]]
-      |> Persistent_objects.persist ~loc ~string_loc
+      |> Camltac.persist ~loc ~string_loc
       |> Hoister.hoist ~loc ~name:"preterm"
       |> fun t -> [%expr Ppx_rocq_runtime.Parsing.substitute_in_glob_constr [%e t] [%e antiquotations]]
     )
@@ -119,7 +127,7 @@ let constr =
     ~explicit:Antiquotations.term
     ~parse:(fun ~loc ~string_loc ~rocq_loc ~string ->
       [%expr Ppx_rocq_runtime.Parsing.glob_constr_of_string ~loc:[%e rocq_loc] [%e string]]
-      |> Persistent_objects.persist ~loc ~string_loc
+      |> Camltac.persist ~loc ~string_loc
       |> Hoister.hoist ~loc ~name:"preterm"
       |> fun t -> [%expr Ppx_rocq_runtime.Terms.Constr.of_glob_constr [%e t]]
       |> fun t -> [%expr Ppx_rocq_runtime.Tactics.memoize [%e t]]
@@ -127,7 +135,7 @@ let constr =
     )
     ~quasiparse:(fun ~loc ~string_loc ~rocq_loc ~string ~antiquotations ->
       [%expr Ppx_rocq_runtime.Parsing.glob_constr_of_quasistring ~loc:[%e rocq_loc] [%e string]]
-      |> Persistent_objects.persist ~loc ~string_loc
+      |> Camltac.persist ~loc ~string_loc
       |> Hoister.hoist ~loc ~name:"preterm"
       |> fun t -> [%expr Ppx_rocq_runtime.Parsing.substitute_in_glob_constr [%e t] s]
       |> fun t -> [%expr Ppx_rocq_runtime.Terms.Constr.of_glob_constr [%e t]]
@@ -143,14 +151,14 @@ let open_constr =
     ~explicit:Antiquotations.term
     ~parse:(fun ~loc ~string_loc ~rocq_loc ~string ->
       [%expr Ppx_rocq_runtime.Parsing.glob_constr_of_string ~loc:[%e rocq_loc] [%e string]]
-      |> Persistent_objects.persist ~loc ~string_loc
+      |> Camltac.persist ~loc ~string_loc
       |> Hoister.hoist ~loc ~name:"preterm"
       |> fun t -> [%expr Ppx_rocq_runtime.Terms.Open_constr.of_glob_constr [%e t]]
       |> Hoister.hoist ~loc ~name:"open_constr"
     )
     ~quasiparse:(fun ~loc ~string_loc ~rocq_loc ~string ~antiquotations ->
       [%expr Ppx_rocq_runtime.Parsing.glob_constr_of_quasistring ~loc:[%e rocq_loc] [%e string]]
-      |> Persistent_objects.persist ~loc ~string_loc
+      |> Camltac.persist ~loc ~string_loc
       |> Hoister.hoist ~loc ~name:"preterm"
       |> fun t -> [%expr Ppx_rocq_runtime.Parsing.substitute_in_glob_constr [%e t] s]
       |> fun t -> [%expr Ppx_rocq_runtime.Terms.Open_constr.of_glob_constr [%e t]]
@@ -166,14 +174,14 @@ let pattern =
     ~explicit:Antiquotations.term_or_pattern
     ~parse:(fun ~loc ~string_loc ~rocq_loc ~string ->
       [%expr Ppx_rocq_runtime.Parsing.glob_pattern_of_string ~loc:[%e rocq_loc] [%e string]]
-      |> Persistent_objects.persist ~loc ~string_loc
+      |> Camltac.persist ~loc ~string_loc
       |> Hoister.hoist ~loc ~name:"preterm"
       |> fun t -> [%expr Ppx_rocq_runtime.Terms.Pattern.of_glob_constr [%e t]]
       |> Hoister.hoist ~loc ~name:"pattern"
     )
     ~quasiparse:(fun ~loc ~string_loc ~rocq_loc ~string ~antiquotations ->
       [%expr Ppx_rocq_runtime.Parsing.glob_pattern_of_quasistring ~loc:[%e rocq_loc] [%e string]]
-      |> Persistent_objects.persist ~loc ~string_loc
+      |> Camltac.persist ~loc ~string_loc
       |> Hoister.hoist ~loc ~name:"preterm"
       |> fun t -> [%expr Ppx_rocq_runtime.Parsing.substitute_in_glob_constr [%e t] s]
       |> fun t -> [%expr Ppx_rocq_runtime.Terms.Pattern.of_glob_constr [%e t]]
