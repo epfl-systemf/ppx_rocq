@@ -48,3 +48,27 @@ Variable pattern:
           ^
   Error: any expected
   [2]
+
+Pattern variable that is not a valid OCaml identifier:
+
+  $ ppx_check <<EOF
+  > let invalid_ocaml_var = match%rocq t with
+  >   | {| ?α |} -> assert false
+  > EOF
+  File "test.ml", line 2, characters 7-9:
+  2 |   | {| ?α |} -> assert false
+             ^^
+  Error: Invalid character U+03B1 in identifier
+  [2]
+
+Pattern variable that is not lowercase:
+
+  $ ppx_check <<EOF
+  > let uppercase t = match%rocq t with
+  >   | {| ?A |} -> assert false
+  > EOF
+  File "test.ml", line 2, characters 7-9:
+  2 |   | {| ?A |} -> assert false
+             ^^
+  Error: This pattern variable is not a valid OCaml identifier
+  [2]

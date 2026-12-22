@@ -31,11 +31,22 @@ let match_pattern_variables = function
   | Match_pattern pattern      -> pattern_variables pattern
   | Match_context (pattern, _) -> pattern_variables pattern
 
+let parse_ident_pattern ~loc var =
+  let lexbuf = Lexing.from_string var.txt in
+  Lexing.set_position lexbuf var.loc.loc_start;
+  Lexing.set_filename lexbuf var.loc.loc_start.pos_fname;
+  match (Parse.pattern lexbuf).ppat_desc with
+  | Ppat_var _ -> Ast_builder.Default.ppat_var ~loc var
+  | _          ->
+    Ast_builder.Default.ppat_extension ~loc @@
+      Location.error_extensionf ~loc
+        "This pattern variable is not a valid OCaml identifier"
+
 let expand_pattern_variable (var, n) acc =
   let loc = Pattern_variable.loc var in
   let name = Pattern_variable.ident_name var in
   let name_expr = Ast_builder.Default.estring ~loc name in
-  let var = Ast_builder.Default.ppat_var ~loc { txt = name; loc } in
+  let var = parse_ident_pattern ~loc { txt = name; loc } in
   let value = [%expr Ppx_rocq_runtime.Pattern_matching.get [%e name_expr] __subst] in
   (* Silence "unused variable" warning for non-linear variables. *)
   let allow_unused = n >= 2 in
