@@ -69,27 +69,31 @@ let hypothesis_pattern ~loc { name; binder_pattern; type_pattern } =
   in
   [%pat? [%p hyp_var], [%p binder_context_var], [%p type_context_var]]
 
-let silence_partial_match_warning ~loc p =
-  [%pat? [%p p] [@ocaml.warning "-8"]]
-
-let hypotheses_pattern ~loc hypotheses =
+let bind_hypotheses ~loc hypotheses body =
   match hypotheses with
-  | [] -> [%pat? _]
+  | [] -> [%expr fun _ -> [%e body]]
   | _  ->
-     List.map (hypothesis_pattern ~loc) hypotheses
-     |> Ast_builder.Default.ppat_array ~loc
-     |> silence_partial_match_warning ~loc
+     let pattern =
+       List.map (hypothesis_pattern ~loc) hypotheses
+       |> Ast_builder.Default.ppat_array ~loc
+     in
+     [%expr
+       fun __hyps ->
+         let[@ocaml.warning "-8"] [%p pattern] = __hyps in
+         [%e body]]
 
 let expand_case ~loc { lhs; rhs } =
   let pattern = expand_match_goal_pattern ~loc lhs in
   let pattern_vars = match_goal_pattern_variables lhs in
   let conclusion_context_var = Match_term.expand_context_variable ~loc lhs.conclusion in
-  let hyps = hypotheses_pattern ~loc lhs.hypotheses in
-  match Pattern_variable.Set.elements pattern_vars with
-  | []   -> [%expr [%e pattern], fun [%p hyps] [%p conclusion_context_var] _ -> [%e rhs]]
-  | vars ->
-     let rhs = List.fold_right Match_term.expand_pattern_variable vars rhs in
-     [%expr [%e pattern], fun [%p hyps] [%p conclusion_context_var] __subst -> [%e rhs]]
+  let continuation =
+    match Pattern_variable.Set.elements pattern_vars with
+    | []   -> [%expr fun [%p conclusion_context_var] _ -> [%e rhs]]
+    | vars ->
+       let rhs = List.fold_right Match_term.expand_pattern_variable vars rhs in
+       [%expr fun [%p conclusion_context_var] __subst -> [%e rhs]]
+  in
+  [%expr [%e pattern], [%e bind_hypotheses ~loc lhs.hypotheses continuation]]
 
 let expand_cases ~loc cases =
   List.map (expand_case ~loc) cases
