@@ -47,8 +47,9 @@ module Antiquotation = struct
 
   let unclosed_antiquotation expr =
     let loc = Located_string.loc expr in
-    let hint = "Hint: close the antiquotation with '}'" in
-    Ast_diagnostics.error ~loc "Unclosed antiquotation\n%s" hint
+    Ast_builder.Default.pexp_extension ~loc @@
+      Location.error_extensionf ~loc
+        "Unclosed antiquotation\nHint: close the antiquotation with '}'"
 
   let start = Char.equal '%'
 

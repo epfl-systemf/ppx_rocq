@@ -3,6 +3,7 @@
 open Ppxlib
 open Ast_pattern
 open Match_ast
+open Ppx_rocq_quotations
 
 (** {1 AST patterns}
 

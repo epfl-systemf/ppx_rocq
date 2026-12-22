@@ -1,0 +1,10 @@
+(library
+ (name ppx_rocq_matching)
+ (public_name ppx_rocq.matching)
+ (synopsis "ppx_rocq's match extensions")
+ (libraries
+   ppxlib
+   ppx_rocq.quotations
+   rocq-runtime.clib)
+ (preprocess (pps ppxlib.metaquot))
+ (modules_without_implementation match_ast))

@@ -26,15 +26,22 @@ let warn_disallowed_antiquotation kind =
   let warning = Format.sprintf "Unknown antiquotation %S" (Located_string.to_string kind) in
   { txt = warning; loc = Located_string.loc kind }
 
+let add_warnings warnings expr =
+  List.fold_left
+    (fun expr { txt; loc } ->
+      let warning = Ast_builder.Default.estring ~loc txt in
+      [%expr [%e expr] [@ocaml.ppwarning [%e warning]]])
+    expr
+    warnings
+
 let expand_string_interpolation ~parser ~loc string =
   let template = Template_string.parse ~kinds:[] string in
   let mispellings = Template_string.mispelled_antiquotations template in
   let warnings = List.map warn_disallowed_antiquotation mispellings in
   let template_expr = expand_template ~loc template in
-  let rocq_loc = Ppx_utils.rocq_loc_of_loc (Located_string.loc string) in
-  Ast_diagnostics.warn'
-    warnings
-    [%expr [%e parser ~loc] ~loc:[%e rocq_loc] [%e template_expr]]
+  let rocq_loc = Quotation.rocq_loc_of_loc (Located_string.loc string) in
+  let expr = [%expr [%e parser ~loc] ~loc:[%e rocq_loc] [%e template_expr]] in
+  add_warnings warnings expr
 
 let create_interpolating ~name ~parser =
   let expand ~loc string = expand_string_interpolation ~parser ~loc string in

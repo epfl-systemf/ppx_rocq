@@ -12,6 +12,26 @@ let create ~name ~expand = { expand; name }
 
 (** {1 Expansion} *)
 
+let rocq_loc_of_loc loc =
+  let Location.{ loc_start; loc_end; _ } = loc in
+  let file         = Ast_builder.Default.estring ~loc loc_start.pos_fname in
+  let line_nb      = Ast_builder.Default.eint ~loc loc_start.pos_lnum in
+  let line_nb_last = Ast_builder.Default.eint ~loc loc_end.pos_lnum in
+  let bol_pos      = Ast_builder.Default.eint ~loc loc_start.pos_bol in
+  let bol_pos_last = Ast_builder.Default.eint ~loc loc_end.pos_bol in
+  let bp           = Ast_builder.Default.eint ~loc loc_start.pos_cnum in
+  let ep           = Ast_builder.Default.eint ~loc loc_end.pos_cnum in
+  [%expr
+    Loc.{ fname    = InFile { dirpath = None; file = [%e file] };
+      line_nb      = [%e line_nb];
+      line_nb_last = [%e line_nb_last];
+      bol_pos      = [%e bol_pos];
+      bol_pos_last = [%e bol_pos_last];
+      bp           = [%e bp];
+      ep           = [%e ep];
+    }
+  ]
+
 let expand quotation ~loc string =
   quotation.expand ~loc string
 

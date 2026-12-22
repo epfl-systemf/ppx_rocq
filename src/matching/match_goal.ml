@@ -2,6 +2,7 @@
 
 open Ppxlib
 open Match_ast
+open Ppx_rocq_quotations
 
 (** {1 Expansion} *)
 

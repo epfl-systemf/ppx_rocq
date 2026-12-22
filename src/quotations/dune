@@ -1,0 +1,6 @@
+(library
+ (name ppx_rocq_quotations)
+ (public_name ppx_rocq.quotations)
+ (synopsis "ppx_rocq's quotations")
+ (libraries ppxlib)
+ (preprocess (pps ppxlib.metaquot)))

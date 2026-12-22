@@ -17,6 +17,10 @@ val create : name:string -> expand:(loc:location -> Located_string.t -> expressi
 
 (** {1 Expansion} *)
 
+val rocq_loc_of_loc : location -> expression
+(** [rocq_loc_of_loc loc] converts a Ppxlib [location] to an expression
+    representing a Rocq [Loc.t]. *)
+
 val expand : t -> loc:location -> Located_string.t -> expression
 (** [expand quotation ~loc string] expands [quotation] on [string],
     where [loc] is the location of the whole extension node. *)

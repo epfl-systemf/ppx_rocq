@@ -1,6 +1,7 @@
 (** Match expression AST. *)
 
 open Ppxlib
+open Ppx_rocq_quotations
 
 (** {1 Match expressions} *)
 
